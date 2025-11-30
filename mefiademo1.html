@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediaGB - Jornalismo Global</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Tailwind Config -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['Merriweather', 'serif'],
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            blue: '#0056b3',
+                            dark: '#050505',
+                            darkSecondary: '#0f1113',
+                            darkCard: '#181a1d',
+                            red: '#b91c1c', /* Darker red from image */
+                            green: '#22c55e',
+                            footerGreen: '#4ade80',
+                            newsletter: '#0f4c75',
+                            navText: '#374151'
+                        }
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0, 0, 0, 0.08)',
+                        'glow': '0 0 20px rgba(74, 222, 128, 0.4)',
+                        'neon': '0 0 10px rgba(0, 86, 179, 0.3)'
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'bubble': 'bubble 15s linear infinite',
+                        'fade-in': 'fadeIn 0.6s ease-out forwards',
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-6px)' },
+                        },
+                        bubble: {
+                            '0%': { transform: 'translateY(100vh) scale(0)', opacity: '0' },
+                            '50%': { opacity: '0.4' },
+                            '100%': { transform: 'translateY(-10vh) scale(1)', opacity: '0' }
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(15px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .dark ::-webkit-scrollbar-thumb { background: #334155; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .ticker-wrap { width: 100%; overflow: hidden; white-space: nowrap; position: relative; }
+        .ticker-move { display: flex; align-items: center; animation: ticker 60s linear infinite; width: max-content; }
+        @keyframes ticker { 0% { transform: translateX(100%); } 100% { transform: translateX(-100%); } }
+        
+        .line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+        /* Smooth Theme Transition */
+        body, header, div, article, h1, h2, h3, p, span, input, button {
+            transition: background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), color 0.3s cubic-bezier(0.4, 0, 0.2, 1), border-color 0.3s ease;
+        }
+
+        /* Modal & Bubble Styles */
+        .modal { opacity: 0; visibility: hidden; transition: all 0.3s ease-in-out; }
+        .modal.active { opacity: 1; visibility: visible; }
+        .modal-content { transform: scale(0.95); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .modal.active .modal-content { transform: scale(1); }
+
+        .bubbles-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; z-index: 0; }
+        .bubble { position: absolute; bottom: -100px; background: rgba(255, 255, 255, 0.08); border-radius: 50%; animation: bubble 15s linear infinite; }
+        .dark .bubble { background: rgba(255, 255, 255, 0.03); }
+
+        /* Progress Bar */
+        #progress-bar { width: 0%; height: 3px; background: linear-gradient(90deg, #0056b3, #22c55e); position: fixed; top: 0; left: 0; z-index: 100; transition: width 0.1s; }
+        
+        /* Outline Text for Trending Numbers */
+        .text-outline { -webkit-text-stroke: 1px #e5e7eb; color: transparent; }
+        .dark .text-outline { -webkit-text-stroke: 1px #374151; color: transparent; }
+        .group:hover .text-outline { -webkit-text-stroke: 0; color: #0056b3; }
+
+        /* Specific Footer Gradients */
+        .text-gradient-green {
+            background: linear-gradient(90deg, #22c55e, #4ade80, #22c55e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-size: 200% auto;
+            animation: shine 5s linear infinite;
+        }
+        @keyframes shine { to { background-position: 200% center; } }
+    </style>
+</head>
+<body class="bg-[#f8f9fa] dark:bg-brand-darkSecondary text-gray-800 dark:text-gray-200 font-sans antialiased flex flex-col min-h-screen transition-colors duration-300">
+
+    <!-- READING PROGRESS BAR -->
+    <div id="progress-bar"></div>
+
+    <!-- SCROLL TO TOP BUTTON -->
+    <button id="scrollToTopBtn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="fixed bottom-8 right-8 bg-brand-blue text-white w-12 h-12 rounded-full shadow-2xl flex items-center justify-center z-40 translate-y-32 transition-all duration-500 hover:bg-blue-600 hover:scale-110 border-2 border-white dark:border-gray-700">
+        <i class="ph-bold ph-arrow-up text-xl"></i>
+    </button>
+
+    <!-- TOP BAR -->
+    <div class="bg-white dark:bg-brand-darkCard border-b border-gray-100 dark:border-gray-800 text-[11px] uppercase tracking-wide py-2 hidden md:block">
+        <div class="container mx-auto px-6 flex justify-between items-center text-gray-500 dark:text-gray-400 font-medium">
+            <div class="flex items-center gap-6">
+                <span id="current-date">Carregando data...</span>
+                <span class="flex items-center gap-1 text-brand-blue dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/20 px-2 py-0.5 rounded border border-blue-100 dark:border-blue-900/30">
+                    <i class="ph ph-cloud-sun text-sm"></i> São Paulo, BR 22°C
+                </span>
+            </div>
+            <div class="flex items-center gap-6">
+                <a href="#" class="hover:text-brand-blue dark:hover:text-blue-400 transition">Sobre Nós</a>
+                <span class="text-gray-300 dark:text-gray-700">|</span>
+                <button onclick="openModal('contactModal')" class="hover:text-brand-blue dark:hover:text-blue-400 transition">Contato</button>
+                <span class="text-gray-300 dark:text-gray-700">|</span>
+                <button id="theme-toggle" class="flex items-center gap-1 hover:text-gray-900 dark:hover:text-white transition">
+                    <i class="ph ph-moon" id="theme-icon"></i> <span id="theme-text">Escuro</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN HEADER -->
+    <header id="main-header" class="bg-white/90 dark:bg-brand-darkCard/90 backdrop-blur-xl shadow-sm dark:shadow-none dark:border-b dark:border-gray-800 sticky top-0 z-50 transition-all duration-300 supports-[backdrop-filter]:bg-white/60">
+        <div class="container mx-auto px-6 h-20 flex items-center justify-between">
+            <!-- Logo -->
+            <a href="#" onclick="filterNews('all'); return false;" class="text-3xl font-serif font-black text-gray-900 dark:text-white tracking-tighter flex items-center gap-1 group">
+                MediaGB<span class="text-brand-blue text-4xl leading-3 group-hover:scale-125 transition-transform duration-300 inline-block">.</span>
+            </a>
+
+            <!-- Desktop Nav -->
+            <nav class="hidden lg:flex items-center gap-8 font-bold text-[13px] text-brand-navText dark:text-gray-300 uppercase tracking-widest">
+                <button onclick="filterNews('all')" class="nav-btn group relative hover:text-brand-blue dark:hover:text-blue-400 transition-colors py-2">
+                    Home
+                    <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-blue dark:bg-blue-400 transition-all duration-300 group-hover:w-full"></span>
+                </button>
+                <button onclick="filterNews('Mundo')" class="nav-btn group relative hover:text-brand-blue dark:hover:text-blue-400 transition-colors py-2">
+                    Mundo
+                    <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-blue dark:bg-blue-400 transition-all duration-300 group-hover:w-full"></span>
+                </button>
+                <button onclick="filterNews('Política')" class="nav-btn group relative hover:text-brand-blue dark:hover:text-blue-400 transition-colors py-2">
+                    Política
+                    <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-blue dark:bg-blue-400 transition-all duration-300 group-hover:w-full"></span>
+                </button>
+                <button onclick="filterNews('Negócios')" class="nav-btn group relative hover:text-brand-blue dark:hover:text-blue-400 transition-colors py-2">
+                    Negócios
+                    <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-blue dark:bg-blue-400 transition-all duration-300 group-hover:w-full"></span>
+                </button>
+                <button onclick="filterNews('Tecnologia')" class="nav-btn group relative hover:text-brand-blue dark:hover:text-blue-400 transition-colors py-2">
+                    Tecnologia
+                    <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-blue dark:bg-blue-400 transition-all duration-300 group-hover:w-full"></span>
+                </button>
+                <button onclick="filterNews('Ciência')" class="nav-btn group relative hover:text-brand-blue dark:hover:text-blue-400 transition-colors py-2">
+                    Ciência
+                    <span class="absolute bottom-0 left-0 w-0 h-0.5 bg-brand-blue dark:bg-blue-400 transition-all duration-300 group-hover:w-full"></span>
+                </button>
+            </nav>
+
+            <!-- Actions -->
+            <div class="flex items-center gap-3">
+                <div class="relative hidden md:block group">
+                    <input type="text" id="searchInput" placeholder="Filtrar notícias..." class="bg-gray-100 dark:bg-black/40 dark:text-white border border-transparent dark:border-gray-700 rounded-full pl-10 pr-4 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-blue/20 dark:focus:ring-blue-500/30 w-40 focus:w-60 transition-all duration-300 shadow-inner">
+                    <i class="ph ph-magnifying-glass absolute left-3.5 top-2.5 text-gray-400 group-focus-within:text-brand-blue dark:group-focus-within:text-blue-400 transition-colors"></i>
+                </div>
+                <button class="w-9 h-9 flex items-center justify-center hover:bg-gray-50 dark:hover:bg-white/5 rounded-full transition relative group">
+                    <i class="ph ph-bell text-xl text-gray-600 dark:text-gray-300 group-hover:text-brand-blue dark:group-hover:text-blue-400 transition-colors"></i>
+                    <span class="absolute top-2 right-2.5 w-2 h-2 bg-brand-red rounded-full border-2 border-white dark:border-brand-darkCard animate-pulse"></span>
+                </button>
+                <button class="w-9 h-9 flex items-center justify-center hover:bg-gray-50 dark:hover:bg-white/5 rounded-full transition lg:hidden" onclick="toggleMobileMenu()">
+                    <i class="ph ph-list text-2xl text-gray-700 dark:text-white"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MOBILE MENU -->
+    <div id="mobile-menu" class="hidden lg:hidden bg-white/95 dark:bg-brand-darkCard/95 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800 p-6 absolute w-full z-40 shadow-xl transform origin-top transition-all duration-300">
+        <nav class="flex flex-col gap-5 font-bold text-gray-600 dark:text-gray-300 uppercase text-sm">
+            <button onclick="filterNews('all'); toggleMobileMenu()" class="text-left hover:text-brand-blue dark:hover:text-blue-400 transition">Home</button>
+            <button onclick="filterNews('Mundo'); toggleMobileMenu()" class="text-left hover:text-brand-blue dark:hover:text-blue-400 transition">Mundo</button>
+            <button onclick="filterNews('Política'); toggleMobileMenu()" class="text-left hover:text-brand-blue dark:hover:text-blue-400 transition">Política</button>
+            <button onclick="filterNews('Negócios'); toggleMobileMenu()" class="text-left hover:text-brand-blue dark:hover:text-blue-400 transition">Negócios</button>
+            <button onclick="filterNews('Tecnologia'); toggleMobileMenu()" class="text-left hover:text-brand-blue dark:hover:text-blue-400 transition">Tecnologia</button>
+            <div class="pt-4 border-t border-gray-200 dark:border-gray-700">
+                <input type="text" placeholder="Buscar..." class="w-full bg-gray-100 dark:bg-black/40 rounded-lg px-4 py-3 text-sm dark:text-white focus:ring-2 focus:ring-brand-blue/50 outline-none">
+            </div>
+        </nav>
+    </div>
+
+    <!-- TICKER -->
+    <div class="bg-gray-900 dark:bg-black text-white text-[13px] h-10 flex items-center overflow-hidden relative shadow-md z-30 border-b border-gray-800">
+        <div class="bg-brand-blue px-6 h-full flex items-center font-bold z-10 shrink-0 uppercase tracking-wider text-xs shadow-lg">
+            <span class="w-2 h-2 bg-white rounded-full animate-pulse mr-2"></span> Plantão
+        </div>
+        <div class="ticker-wrap flex items-center pl-4 bg-gray-900/95 dark:bg-black/95 backdrop-blur">
+            <div class="ticker-move text-gray-300 font-medium">
+                <span class="mr-24 hover:text-white cursor-pointer transition inline-flex items-center whitespace-nowrap"><strong class="text-brand-red mr-2">URGENTE:</strong> Pacto climático assinado pelos líderes do G7.</span>
+                <span class="mr-24 hover:text-white cursor-pointer transition inline-flex items-center whitespace-nowrap"><strong class="text-brand-blue mr-2">TECH:</strong> Avanços em IA generativa disparam ações.</span>
+                <span class="mr-24 hover:text-white cursor-pointer transition inline-flex items-center whitespace-nowrap"><strong class="text-brand-green mr-2">ESPORTE:</strong> City Rovers vencem em virada histórica.</span>
+                <span class="mr-24 hover:text-white cursor-pointer transition inline-flex items-center whitespace-nowrap"><strong class="text-yellow-500 mr-2">CULTURA:</strong> Festival de Cinema de Veneza anuncia vencedores.</span>
+                <span class="mr-24 hover:text-white cursor-pointer transition inline-flex items-center whitespace-nowrap"><strong class="text-brand-red mr-2">URGENTE:</strong> Pacto climático assinado pelos líderes do G7.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN CONTAINER -->
+    <main class="container mx-auto px-6 py-10 grid grid-cols-1 lg:grid-cols-12 gap-12">
+        
+        <!-- LEFT COLUMN -->
+        <div class="lg:col-span-8 flex flex-col gap-12">
+            
+            <!-- HERO SLIDER SECTION -->
+            <article id="hero-slider" class="relative rounded-2xl overflow-hidden shadow-2xl group cursor-pointer h-[500px] md:h-[580px] border border-gray-100 dark:border-gray-800 transition-all duration-500 hover:shadow-neon">
+                <!-- Content injected via JS -->
+            </article>
+
+            <!-- LATEST NEWS GRID -->
+            <div>
+                <div class="flex items-end justify-between mb-8 pb-4 border-b border-gray-200 dark:border-gray-800">
+                    <div class="flex items-center gap-3">
+                         <div class="w-1.5 h-8 bg-brand-blue rounded-full shadow-lg shadow-blue-500/50"></div>
+                         <h2 class="text-2xl font-serif font-black text-gray-900 dark:text-white tracking-tight" id="sectionTitle">Últimas Notícias</h2>
+                    </div>
+                    <span class="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1 bg-gray-100 dark:bg-gray-800 px-3 py-1 rounded-full">
+                        <span id="showingCount">0</span> Artigos
+                    </span>
+                </div>
+
+                <!-- News Grid Container -->
+                <div id="newsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-12 min-h-[400px]">
+                    <!-- Skeleton Loader -->
+                    <div id="skeleton-loader" class="hidden col-span-1 md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-8 w-full">
+                        <div class="flex flex-col gap-4">
+                            <div class="aspect-[16/9] bg-gray-200 dark:bg-gray-800 rounded-xl animate-pulse"></div>
+                            <div class="h-6 bg-gray-200 dark:bg-gray-800 rounded w-3/4 animate-pulse"></div>
+                            <div class="h-4 bg-gray-200 dark:bg-gray-800 rounded w-full animate-pulse"></div>
+                        </div>
+                         <div class="flex flex-col gap-4">
+                            <div class="aspect-[16/9] bg-gray-200 dark:bg-gray-800 rounded-xl animate-pulse"></div>
+                            <div class="h-6 bg-gray-200 dark:bg-gray-800 rounded w-3/4 animate-pulse"></div>
+                            <div class="h-4 bg-gray-200 dark:bg-gray-800 rounded w-full animate-pulse"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="noResults" class="hidden text-center py-20 bg-gray-50 dark:bg-brand-darkCard rounded-xl mt-8 border border-dashed border-gray-300 dark:border-gray-700">
+                    <i class="ph ph-magnifying-glass text-5xl text-gray-300 dark:text-gray-600 mb-4 block mx-auto"></i>
+                    <p class="text-gray-500 dark:text-gray-400 font-medium">Nenhum resultado encontrado para sua busca.</p>
+                </div>
+
+                <div class="mt-16 text-center">
+                    <button id="loadMoreBtn" onclick="loadMoreArticles()" class="bg-white dark:bg-brand-darkCard border border-gray-200 dark:border-gray-700 px-10 py-4 rounded-full text-xs font-bold uppercase tracking-widest text-gray-700 dark:text-gray-300 hover:bg-brand-blue hover:text-white hover:border-brand-blue dark:hover:bg-blue-600 dark:hover:border-blue-600 transition-all duration-300 shadow-sm hover:shadow-xl hover:-translate-y-1 flex items-center gap-3 mx-auto group">
+                        <span id="btnText">Carregar Mais Histórias</span>
+                        <i id="btnIcon" class="ph-bold ph-caret-down group-hover:translate-y-0.5 transition-transform"></i>
+                        <i id="btnSpinner" class="ph ph-spinner animate-spin hidden text-lg"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR -->
+        <aside class="lg:col-span-4 space-y-10">
+            
+            <!-- Trending Widget -->
+            <div class="bg-white dark:bg-brand-darkCard rounded-2xl shadow-soft dark:shadow-none dark:border dark:border-gray-800 p-8">
+                <div class="flex items-center gap-3 mb-8 pb-4 border-b border-gray-100 dark:border-gray-700">
+                    <span class="bg-blue-50 dark:bg-blue-900/20 text-brand-blue dark:text-blue-400 p-2 rounded-lg">
+                        <i class="ph-fill ph-trend-up text-xl"></i>
+                    </span>
+                    <h3 class="font-serif font-bold text-lg text-gray-900 dark:text-white">Em Alta Agora</h3>
+                </div>
+
+                <div class="space-y-8">
+                    <!-- List Items with Outlined Numbers -->
+                    <div class="flex gap-5 group cursor-pointer items-start">
+                        <span class="text-6xl font-black text-outline group-hover:text-brand-blue dark:group-hover:text-blue-400 transition duration-300 leading-[0.8] select-none italic opacity-30 group-hover:opacity-100">1</span>
+                        <div class="pt-1">
+                            <span class="text-[10px] font-bold text-brand-blue dark:text-blue-400 uppercase mb-1.5 block tracking-wider">Mundo</span>
+                            <h4 class="font-bold text-gray-800 dark:text-gray-200 leading-snug text-[15px] group-hover:text-brand-blue dark:group-hover:text-blue-400 transition">
+                                Acordo Histórico sobre Metas Climáticas
+                            </h4>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-5 group cursor-pointer items-start">
+                        <span class="text-6xl font-black text-outline group-hover:text-brand-blue dark:group-hover:text-blue-400 transition duration-300 leading-[0.8] select-none italic opacity-30 group-hover:opacity-100">2</span>
+                        <div class="pt-1">
+                            <span class="text-[10px] font-bold text-purple-600 dark:text-purple-400 uppercase mb-1.5 block tracking-wider">Tecnologia</span>
+                            <h4 class="font-bold text-gray-800 dark:text-gray-200 leading-snug text-[15px] group-hover:text-purple-600 dark:group-hover:text-purple-400 transition">
+                                Novo Processador Rompe Barreiras da Física
+                            </h4>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-5 group cursor-pointer items-start">
+                        <span class="text-6xl font-black text-outline group-hover:text-brand-blue dark:group-hover:text-blue-400 transition duration-300 leading-[0.8] select-none italic opacity-30 group-hover:opacity-100">3</span>
+                        <div class="pt-1">
+                            <span class="text-[10px] font-bold text-gray-600 dark:text-gray-400 uppercase mb-1.5 block tracking-wider">Negócios</span>
+                            <h4 class="font-bold text-gray-800 dark:text-gray-200 leading-snug text-[15px] group-hover:text-gray-600 dark:group-hover:text-gray-400 transition">
+                                Queda Inesperada da Inflação Global
+                            </h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Image Widgets -->
+            <div class="space-y-5">
+                 <a href="#" class="group block relative rounded-2xl overflow-hidden shadow-lg dark:border dark:border-gray-800 transform hover:-translate-y-1 transition duration-300">
+                    <img src="https://images.unsplash.com/photo-1635070041078-e363dbe005cb?q=80&w=2070&auto=format&fit=crop" class="w-full h-36 object-cover transition duration-700 group-hover:scale-105" alt="Quantum">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col justify-end p-6">
+                        <span class="bg-purple-600/90 backdrop-blur-sm text-white text-[10px] px-2 py-0.5 rounded-md font-bold uppercase mb-2 inline-block w-fit">Tecnologia</span>
+                        <h4 class="text-white font-bold text-sm leading-snug group-hover:text-purple-300 transition">Revolução Quântica: Entenda o impacto.</h4>
+                    </div>
+                 </a>
+            </div>
+
+            <!-- Sticky Widget -->
+            <div class="sticky top-24 bg-[#0f4c75] dark:bg-[#0f4c75] text-white rounded-3xl p-8 shadow-2xl overflow-hidden relative border border-white/10 ring-1 ring-black/5 z-20 transition-all duration-300">
+                <div class="absolute top-0 right-0 -mr-12 -mt-12 w-48 h-48 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute bottom-0 left-0 -ml-12 -mb-12 w-48 h-48 bg-brand-blue/40 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="relative z-10">
+                    <div class="flex items-center gap-2 text-blue-200 mb-5 text-[10px] font-black uppercase tracking-[0.2em]">
+                        <i class="ph-fill ph-lightning text-yellow-400"></i> Newsletter Gratuita
+                    </div>
+                    <h3 class="font-serif font-bold text-2xl mb-4 leading-tight tracking-tight">O essencial do dia, direto no seu e-mail.</h3>
+                    <p class="text-blue-100/90 text-sm mb-8 font-medium leading-relaxed">
+                        Junte-se a <span class="text-white font-bold underline decoration-blue-400/50 decoration-2">50.000+</span> leitores e comece o dia bem informado.
+                    </p>
+                    
+                    <form id="newsletterFormSidebar" onsubmit="handleNewsletter(event)" class="space-y-4">
+                        <div class="relative group">
+                             <i class="ph ph-envelope-simple absolute left-4 top-3.5 text-blue-200/70 text-lg group-focus-within:text-white transition-colors"></i>
+                             <input type="email" required placeholder="seu@email.com" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 pl-12 py-3.5 text-sm text-white placeholder-blue-200/50 focus:outline-none focus:bg-black/30 focus:border-white/40 transition-all shadow-inner">
+                        </div>
+                        <button type="submit" class="w-full bg-white text-[#0f4c75] font-black py-4 rounded-xl hover:bg-blue-50 transition-all shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] flex items-center justify-center gap-2 text-xs uppercase tracking-widest">
+                            Entrar na Lista VIP
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </aside>
+    </main>
+
+    <!-- FOOTER (REFINED MATCHING IMAGE) -->
+    <footer class="bg-black text-gray-400 pt-20 pb-12 border-t-[6px] border-brand-red mt-auto relative overflow-hidden">
+        
+        <!-- Bubble Animation -->
+        <div class="bubbles-container" id="bubblesContainer"></div>
+
+        <div class="container mx-auto px-6 relative z-10">
+            <!-- Header Logos -->
+            <div class="flex flex-col xl:flex-row justify-between items-center mb-16 pb-8 border-b border-gray-800 gap-10">
+                <div class="flex flex-wrap justify-center xl:justify-start items-center gap-12 opacity-80 hover:opacity-100 transition duration-500">
+                    <div class="flex flex-col items-center group cursor-pointer">
+                        <span class="font-bold text-white text-2xl italic font-serif tracking-tighter">SJT</span>
+                        <span class="text-[9px] uppercase tracking-[0.25em] text-gray-500 group-hover:text-brand-red transition">Sinjotecs</span>
+                    </div>
+                    <div class="h-8 w-px bg-gray-800 hidden sm:block"></div>
+                    <div class="flex items-center gap-2 group cursor-pointer text-gray-400 hover:text-white transition">
+                        <i class="ph-fill ph-microphone text-xl"></i>
+                        <span class="font-bold uppercase tracking-widest text-xs">Amprocs</span>
+                    </div>
+                    <div class="h-8 w-px bg-gray-800 hidden sm:block"></div>
+                    <span class="font-bold uppercase tracking-widest text-xs text-gray-400 hover:text-white cursor-pointer transition">MAWA</span>
+                    <div class="h-8 w-px bg-gray-800 hidden sm:block"></div>
+                    <div class="flex items-center gap-2 group cursor-pointer text-gray-400 hover:text-white transition">
+                        <i class="ph-fill ph-globe text-xl"></i>
+                        <span class="font-bold uppercase tracking-widest text-xs">OJGB</span>
+                    </div>
+                </div>
+
+                <h2 class="text-4xl md:text-5xl font-black text-gradient-green uppercase tracking-tighter shadow-glow text-center xl:text-left drop-shadow-md">
+                    ATORES DE MEDIA, GB
+                </h2>
+                
+                <div class="flex items-center gap-6">
+                     <div class="flex flex-col items-center group cursor-pointer hover:scale-110 transition">
+                         <div class="w-12 h-8 bg-gradient-to-r from-red-600 via-yellow-400 to-green-600 relative overflow-hidden rounded-sm shadow-md">
+                             <div class="absolute left-0 top-0 h-full w-1/3 bg-red-600 flex items-center justify-center">
+                                 <div class="text-black text-[10px]">★</div>
+                             </div>
+                         </div>
+                         <span class="text-[9px] mt-2 uppercase tracking-wider text-gray-500 group-hover:text-white transition">Guiné-Bissau</span>
+                     </div>
+                     <div class="flex flex-col items-center group cursor-pointer hover:scale-110 transition">
+                        <div class="w-12 h-8 bg-blue-800 relative flex items-center justify-center rounded-sm shadow-md border border-white/10">
+                             <div class="text-[8px] text-yellow-400 tracking-tighter grid grid-cols-4 gap-0.5">
+                                 <span>•</span><span>•</span><span>•</span><span>•</span>
+                                 <span>•</span><span>•</span><span>•</span><span>•</span>
+                             </div>
+                        </div>
+                        <span class="text-[9px] mt-2 uppercase tracking-wider text-gray-500 group-hover:text-white transition">Funded by EU</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Main Content -->
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-10 text-sm items-start">
+                
+                <!-- 1. Contacts -->
+                <div class="space-y-6">
+                    <h3 class="text-white font-bold border-l-4 border-brand-red pl-3 uppercase tracking-wider text-sm">Contatos Oficiais</h3>
+                    <div class="flex flex-col gap-3">
+                        <!-- Card 1 -->
+                        <div class="bg-[#111] border border-gray-800 rounded p-4 hover:border-gray-600 transition group cursor-pointer hover:-translate-y-1 duration-300">
+                            <span class="bg-gray-800 text-white text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-widest inline-block mb-3">SINJOTECS</span>
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-3 text-xs text-gray-400 group-hover:text-white transition">
+                                    <i class="ph ph-envelope-simple text-gray-500"></i> diamantino2018campus@gmail.com
+                                </div>
+                                <div class="flex items-center gap-3 text-xs text-gray-500">
+                                    <i class="ph ph-phone text-gray-600"></i> +245-955 368 607
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Card 2 -->
+                        <div class="bg-[#111] border border-gray-800 rounded p-4 hover:border-gray-600 transition group cursor-pointer hover:-translate-y-1 duration-300">
+                            <span class="bg-gray-800 text-white text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-widest inline-block mb-3">AMPROCS</span>
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-3 text-xs text-gray-400 group-hover:text-white transition">
+                                    <i class="ph ph-envelope-simple text-gray-500"></i> valeryimbenque@gmail.com
+                                </div>
+                                <div class="flex items-center gap-3 text-xs text-gray-500">
+                                    <i class="ph ph-phone text-gray-600"></i> +245-955 364 450
+                                </div>
+                            </div>
+                        </div>
+                         <!-- Card 3 -->
+                         <div class="bg-[#111] border border-gray-800 rounded p-4 hover:border-gray-600 transition group cursor-pointer hover:-translate-y-1 duration-300">
+                            <span class="bg-gray-800 text-white text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-widest inline-block mb-3">RENARC</span>
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-3 text-xs text-gray-400 group-hover:text-white transition">
+                                    <i class="ph ph-envelope-simple text-gray-500"></i> sanhademba@gmail.com
+                                </div>
+                                <div class="flex items-center gap-3 text-xs text-gray-500">
+                                    <i class="ph ph-phone text-gray-600"></i> +245-955 300 049
+                                </div>
+                            </div>
+                        </div>
+                         <!-- Card 4 -->
+                         <div class="bg-[#111] border border-gray-800 rounded p-4 hover:border-gray-600 transition group cursor-pointer hover:-translate-y-1 duration-300">
+                            <span class="bg-gray-800 text-white text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-widest inline-block mb-3">OJGB</span>
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-3 text-xs text-gray-400 group-hover:text-white transition">
+                                    <i class="ph ph-envelope-simple text-gray-500"></i> angloria.nhaga@gmail.com
+                                </div>
+                                <div class="flex items-center gap-3 text-xs text-gray-500">
+                                    <i class="ph ph-phone text-gray-600"></i> +245-955 751 689
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Links -->
+                <div class="space-y-6">
+                    <h3 class="text-white font-bold border-l-4 border-brand-red pl-3 uppercase tracking-wider text-sm">Links</h3>
+                    <ul class="space-y-4">
+                        <li><a href="#" class="flex items-center gap-2 hover:text-white transition hover:translate-x-1 duration-300"><i class="ph-bold ph-caret-right text-gray-600"></i> Sobre Nos</a></li>
+                        <li><a href="#" class="flex items-center gap-2 hover:text-white transition hover:translate-x-1 duration-300"><i class="ph-bold ph-caret-right text-gray-600"></i> Publicações</a></li>
+                        <li><a href="#" class="flex items-center gap-2 hover:text-white transition hover:translate-x-1 duration-300"><i class="ph-bold ph-caret-right text-gray-600"></i> O Que Fazemos</a></li>
+                        <li><a href="#" class="flex items-center gap-2 hover:text-white transition hover:translate-x-1 duration-300"><i class="ph-bold ph-caret-right text-gray-600"></i> Parceiros</a></li>
+                        <li><a href="#" class="flex items-center gap-2 hover:text-white transition hover:translate-x-1 duration-300"><i class="ph-bold ph-caret-right text-gray-600"></i> Contatos</a></li>
+                    </ul>
+                </div>
+
+                <!-- 3. Must Read -->
+                <div class="space-y-6">
+                    <h3 class="text-white font-bold border-l-4 border-brand-red pl-3 uppercase tracking-wider text-sm">Deve Ler</h3>
+                    <div class="space-y-4">
+                        <a href="#" class="flex gap-4 group bg-[#111] p-2 rounded hover:bg-[#1a1a1a] transition border border-transparent hover:border-gray-800">
+                            <div class="w-20 h-16 bg-gray-800 rounded shrink-0 overflow-hidden">
+                                <img src="https://images.unsplash.com/photo-1611974765270-ca12586343bb?q=80&w=2000&auto=format&fit=crop" class="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition duration-500">
+                            </div>
+                            <div>
+                                <h4 class="text-white text-xs font-bold leading-tight group-hover:text-brand-red transition mb-2">
+                                    Mercados Globais Disparam com Queda Inesperada...
+                                </h4>
+                                <span class="text-[10px] text-brand-red uppercase font-bold tracking-wider">● 20 DE MAI.</span>
+                            </div>
+                        </a>
+                        <a href="#" class="flex gap-4 group bg-[#111] p-2 rounded hover:bg-[#1a1a1a] transition border border-transparent hover:border-gray-800">
+                            <div class="w-20 h-16 bg-gray-800 rounded shrink-0 overflow-hidden">
+                                <img src="https://images.unsplash.com/photo-1508614589041-895b88991e3e?q=80&w=2000&auto=format&fit=crop" class="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition duration-500">
+                            </div>
+                            <div>
+                                <h4 class="text-white text-xs font-bold leading-tight group-hover:text-brand-red transition mb-2">
+                                    Mobilidade Urbana: Táxis Voadores Recebem Luz...
+                                </h4>
+                                <span class="text-[10px] text-brand-red uppercase font-bold tracking-wider">● 18 DE MAI.</span>
+                            </div>
+                        </a>
+                        <a href="#" class="flex gap-4 group bg-[#111] p-2 rounded hover:bg-[#1a1a1a] transition border border-transparent hover:border-gray-800">
+                            <div class="w-20 h-16 bg-gray-800 rounded shrink-0 overflow-hidden">
+                                <img src="https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?q=80&w=1974&auto=format&fit=crop" class="w-full h-full object-cover opacity-70 group-hover:opacity-100 transition duration-500">
+                            </div>
+                            <div>
+                                <h4 class="text-white text-xs font-bold leading-tight group-hover:text-brand-red transition mb-2">
+                                    Final Dramática: Zebras Levam o Troféu nos...
+                                </h4>
+                                <span class="text-[10px] text-brand-red uppercase font-bold tracking-wider">● 20 DE MAI.</span>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 4. Newsletter & Search -->
+                <div class="space-y-6">
+                    <h3 class="text-white font-bold border-l-4 border-brand-red pl-3 uppercase tracking-wider text-sm">Newsletter</h3>
+                    <div class="bg-[#111] p-6 rounded border border-gray-800">
+                        <p class="text-[11px] text-gray-400 mb-6 leading-relaxed">
+                            Receba análises exclusivas e resumos semanais diretamente na sua caixa de entrada.
+                        </p>
+                        <form onsubmit="handleNewsletter(event)" class="space-y-4">
+                            <div class="relative">
+                                <i class="ph ph-envelope absolute left-3 top-3 text-gray-500"></i>
+                                <input type="email" placeholder="Seu e-mail profissional" class="w-full bg-[#000] border border-gray-700 rounded px-3 py-2.5 pl-10 text-xs text-white focus:outline-none focus:border-brand-red transition">
+                            </div>
+                            <button class="w-full bg-brand-red text-white font-bold text-[11px] py-3 rounded uppercase hover:bg-red-800 transition tracking-widest flex items-center justify-center gap-2">
+                                INSCREVER-SE <i class="ph-bold ph-arrow-right"></i>
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <div class="relative mt-8">
+                         <input type="text" placeholder="Buscar no site..." class="w-full bg-[#111] border border-gray-800 rounded px-4 py-3 text-xs text-white focus:outline-none focus:border-gray-600 transition">
+                         <button class="absolute right-2 top-2 p-1 bg-gray-800 rounded hover:bg-gray-700 transition text-gray-400 hover:text-white">
+                             <i class="ph-bold ph-magnifying-glass"></i>
+                         </button>
+                    </div>
+                </div>
+
+            </div>
+            
+            <!-- Bottom Bar -->
+            <div class="mt-20 pt-8 border-t border-gray-800 flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="flex gap-4">
+                    <a href="#" class="w-8 h-8 rounded bg-[#111] border border-gray-800 flex items-center justify-center text-gray-500 hover:text-white hover:border-gray-600 transition"><i class="ph-fill ph-facebook-logo"></i></a>
+                    <a href="#" class="w-8 h-8 rounded bg-[#111] border border-gray-800 flex items-center justify-center text-gray-500 hover:text-white hover:border-gray-600 transition"><i class="ph-fill ph-twitter-logo"></i></a>
+                    <a href="#" class="w-8 h-8 rounded bg-[#111] border border-gray-800 flex items-center justify-center text-gray-500 hover:text-white hover:border-gray-600 transition"><i class="ph-fill ph-youtube-logo"></i></a>
+                </div>
+                <p class="text-[10px] text-gray-600 uppercase tracking-widest">&copy; 2025 MediaGB. Todos os direitos reservados.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- MODALS & TOASTS (Same Logic) -->
+    <div id="contactModal" class="modal fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeModal('contactModal')"></div>
+        <div class="modal-content bg-white dark:bg-brand-darkCard w-full max-w-md rounded-2xl p-8 relative shadow-2xl dark:border dark:border-gray-700">
+            <button onclick="closeModal('contactModal')" class="absolute top-4 right-4 p-2 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-full transition">
+                <i class="ph ph-x text-xl text-gray-500"></i>
+            </button>
+            <h3 class="text-2xl font-serif font-bold text-gray-900 dark:text-white mb-2">Fale Conosco</h3>
+            <p class="text-gray-500 dark:text-gray-400 text-sm mb-6">Envie sua mensagem e responderemos em até 24h.</p>
+            <form onsubmit="handleContactSubmit(event)" class="space-y-4">
+                <input type="text" required placeholder="Nome" class="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-brand-blue dark:text-white transition">
+                <input type="email" required placeholder="E-mail" class="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-brand-blue dark:text-white transition">
+                <textarea rows="3" required placeholder="Mensagem" class="w-full bg-gray-50 dark:bg-black/40 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-3 text-sm focus:outline-none focus:border-brand-blue dark:text-white transition"></textarea>
+                <button type="submit" class="w-full bg-brand-blue text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition shadow-lg">Enviar Mensagem</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 bg-gray-900 dark:bg-white text-white dark:text-gray-900 px-6 py-3 rounded-full shadow-2xl z-[70] flex items-center gap-3 transition-all duration-300 translate-y-32 opacity-0 font-medium text-sm border border-gray-700/20">
+        <i class="ph-fill ph-check-circle text-green-500 text-lg"></i>
+        <span id="toastMessage">Sucesso!</span>
+    </div>
+
+    <script>
+        // --- DATA STORE ---
+        const newsData = [
+            { id: 1, category: "Negócios", categoryColor: "bg-gray-900", title: "Mercados Globais Disparam com Queda Inesperada da Inflação", description: "Bolsas de valores em todo o mundo atingem máximas históricas após relatório.", author: "Barista Joe", time: "3 min", image: "https://images.unsplash.com/photo-1611974765270-ca12586343bb?q=80&w=2000&auto=format&fit=crop" },
+            { id: 2, category: "Tecnologia", categoryColor: "bg-purple-600", title: "Mobilidade Urbana: Táxis Voadores Recebem Luz Verde", description: "Reguladores aprovam primeiras rotas comerciais para eVTOL.", author: "Jean-Pierre", time: "6 min", image: "https://images.unsplash.com/photo-1508614589041-895b88991e3e?q=80&w=2000&auto=format&fit=crop" },
+            { id: 3, category: "Negócios", categoryColor: "bg-gray-900", title: "Café Especial Brasileiro Ganha Prêmio Máximo na Europa", description: "Produtores de Minas Gerais superam competidores da Etiópia.", author: "Barista Joe", time: "3 min", image: "https://images.unsplash.com/photo-1497935586351-b67a49e012bf?q=80&w=2071&auto=format&fit=crop" },
+            { id: 4, category: "Entretenimento", categoryColor: "bg-pink-600", title: "Cannes 2024: Cinema Independente Domina Premiações", description: "Baixo orçamento e alta criatividade desbancam estúdios.", author: "Sophia Loren", time: "4 min", image: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?q=80&w=2070&auto=format&fit=crop" },
+            { id: 5, category: "Ciência", categoryColor: "bg-green-600", title: "Nova Descoberta no Genoma Humano Promete Curas", description: "Marcadores genéticos podem erradicar doenças hereditárias.", author: "Dr. Smith", time: "5 min", image: "https://images.unsplash.com/photo-1532094349884-543bc11b234d?q=80&w=2070&auto=format&fit=crop" },
+            { id: 6, category: "Esportes", categoryColor: "bg-orange-500", title: "O Legado Olímpico: Infraestrutura Transformada", description: "Cidades-sede utilizam estádios décadas após os jogos.", author: "Carlos Silva", time: "4 min", image: "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?q=80&w=2070&auto=format&fit=crop" },
+            { id: 7, category: "Mundo", categoryColor: "bg-brand-blue", title: "Diplomacia: Novo Tratado de Paz Assinado em Genebra", description: "Líderes mundiais celebram o fim de um conflito de décadas.", author: "Elena Fisher", time: "7 min", image: "https://images.unsplash.com/photo-1529101091760-61df6be34fc8?q=80&w=2070&auto=format&fit=crop" },
+            { id: 8, category: "Tecnologia", categoryColor: "bg-purple-600", title: "IA na Educação: Personalização do Aprendizado", description: "Escolas adotam sistemas de inteligência artificial.", author: "Jean-Pierre", time: "5 min", image: "https://images.unsplash.com/photo-1501504905252-473c47e087f8?q=80&w=2074&auto=format&fit=crop" },
+            { id: 9, category: "Política", categoryColor: "bg-red-700", title: "Reforma Tributária Avança no Senado", description: "Consenso sobre principais pontos da nova legislação fiscal.", author: "Ricardo Mendes", time: "8 min", image: "https://images.unsplash.com/photo-1555848962-6e79363ec58f?q=80&w=2033&auto=format&fit=crop" },
+            { id: 10, category: "Mundo", categoryColor: "bg-brand-blue", title: "Exploração Espacial: Primeira Base em Marte em 2035", description: "Agências espaciais unidas anunciam cronograma oficial.", author: "Elena Fisher", time: "10 min", image: "https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop" },
+            { id: 11, category: "Ciência", categoryColor: "bg-green-600", title: "Oceanos Mais Limpos: Bactéria que Come Plástico", description: "Nova engenharia genética cria organismo capaz de degradar PET em horas.", author: "Dr. Smith", time: "6 min", image: "https://images.unsplash.com/photo-1484291470158-b8f8d608850d?q=80&w=2070&auto=format&fit=crop" },
+            { id: 12, category: "Esportes", categoryColor: "bg-orange-500", title: "Fórmula E: O Futuro do Automobilismo Sustentável", description: "Carros elétricos batem recordes de velocidade em circuito urbano de Mônaco.", author: "Carlos Silva", time: "4 min", image: "https://images.unsplash.com/photo-1568605117036-5fe5e7bab0b7?q=80&w=2070&auto=format&fit=crop" },
+            { id: 13, category: "Saúde", categoryColor: "bg-teal-500", title: "Avanços na Telemedicina: O Novo Normal Pós-Pandemia", description: "Consultas remotas e monitoramento via wearables transformam o sistema de saúde global.", author: "Dr. Roberto", time: "5 min", image: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=2070&auto=format&fit=crop" },
+            { id: 14, category: "Cultura", categoryColor: "bg-pink-500", title: "Arte Digital: NFTs Continuam a Reformatar o Mercado", description: "Artistas digitais encontram novos públicos e fontes de receita através da blockchain.", author: "Ana Clara", time: "4 min", image: "https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2070&auto=format&fit=crop" },
+            { id: 15, category: "Negócios", categoryColor: "bg-gray-900", title: "Startups de Energia Limpa Atraem Investimento Recorde", description: "Setor de renováveis supera expectativas com aporte bilionário de fundos de venture capital.", author: "Barista Joe", time: "6 min", image: "https://images.unsplash.com/photo-1466611653911-95081537e5b7?q=80&w=2070&auto=format&fit=crop" },
+            { id: 16, category: "Mundo", categoryColor: "bg-brand-blue", title: "Crise Hídrica: Nações Debatem Soluções Globais", description: "Conferência da ONU foca em tecnologias de dessalinização e conservação de água.", author: "Elena Fisher", time: "8 min", image: "https://images.unsplash.com/photo-1516934024742-b461fba47600?q=80&w=2070&auto=format&fit=crop" },
+            { id: 17, category: "Tecnologia", categoryColor: "bg-purple-600", title: "Cibersegurança: Novos Protocolos para 2026", description: "Empresas de tech se unem para criar padrão universal de segurança contra ataques quânticos.", author: "Jean-Pierre", time: "5 min", image: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=2070&auto=format&fit=crop" },
+            { id: 18, category: "Esportes", categoryColor: "bg-orange-500", title: "Copa do Mundo Feminina: Expectativa de Recorde de Público", description: "Venda de ingressos supera todas as edições anteriores meses antes do início do torneio.", author: "Carlos Silva", time: "3 min", image: "https://images.unsplash.com/photo-1518605348400-437731df48d4?q=80&w=2070&auto=format&fit=crop" },
+            { id: 19, category: "Saúde", categoryColor: "bg-teal-500", title: "Nutrição Personalizada: A Dieta Baseada em DNA", description: "Testes genéticos acessíveis permitem planos alimentares otimizados para cada indivíduo.", author: "Dr. Roberto", time: "4 min", image: "https://images.unsplash.com/photo-1490645935967-10de6ba17061?q=80&w=2053&auto=format&fit=crop" },
+            { id: 20, category: "Política", categoryColor: "bg-red-700", title: "Eleições na Europa: O Impacto das Redes Sociais", description: "Análise sobre como plataformas digitais influenciaram o voto jovem nas últimas eleições.", author: "Ricardo Mendes", time: "7 min", image: "https://images.unsplash.com/photo-1540910419868-474947cebacb?q=80&w=2074&auto=format&fit=crop" },
+            { id: 21, category: "Tecnologia", categoryColor: "bg-purple-600", title: "Realidade Aumentada no Varejo", description: "Grandes marcas implementam provadores virtuais para melhorar experiência do cliente.", author: "Jean-Pierre", time: "4 min", image: "https://images.unsplash.com/photo-1535303311164-664fc9ec6532?q=80&w=2070&auto=format&fit=crop" },
+            { id: 22, category: "Cultura", categoryColor: "bg-pink-500", title: "Retorno do Vinil: Vendas Superam CDs", description: "Nostalgia e qualidade de áudio impulsionam o mercado físico de música.", author: "Ana Clara", time: "5 min", image: "https://images.unsplash.com/photo-1461360370896-922624d12aa1?q=80&w=2074&auto=format&fit=crop" },
+            { id: 23, category: "Saúde", categoryColor: "bg-teal-500", title: "Meditação e Saúde Mental no Trabalho", description: "Empresas adotam programas de mindfulness para reduzir burnout.", author: "Dr. Roberto", time: "6 min", image: "https://images.unsplash.com/photo-1506126613408-eca07ce68773?q=80&w=2000&auto=format&fit=crop" },
+            { id: 24, category: "Mundo", categoryColor: "bg-brand-blue", title: "Preservação da Amazônia: Novo Fundo Internacional", description: "Países europeus anunciam doação bilionária para proteção da floresta.", author: "Elena Fisher", time: "9 min", image: "https://images.unsplash.com/photo-1516026672322-bc52d61a55d5?q=80&w=2072&auto=format&fit=crop" }
+        ];
+
+        const heroStories = [
+            { category: "Mundo", title: "Cúpula Global Alcança Acordo Histórico sobre Metas Climáticas", description: "Em uma decisão unânime, 195 nações se comprometeram com o 'Pacto da Terra 2030'.", author: "Elena Fisher", date: "20/05/2024", image: "https://images.unsplash.com/photo-1541888946425-d81bb19240f5?q=80&w=2070&auto=format&fit=crop" },
+            { category: "Tecnologia", title: "Revolução da IA: Supercomputadores Atingem Nova Era", description: "Novos chips quânticos prometem acelerar descobertas na medicina.", author: "Jean-Pierre", date: "21/05/2024", image: "https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=2070&auto=format&fit=crop" },
+            { category: "Economia", title: "Mercado Asiático Lidera Crescimento Global", description: "Investimentos em infraestrutura verde impulsionam PIB.", author: "Barista Joe", date: "22/05/2024", image: "https://images.unsplash.com/photo-1486406140926-c627a92ad1ab?q=80&w=2070&auto=format&fit=crop" }
+        ];
+
+        let currentFilter = 'all';
+        let displayedCount = 4;
+        const batchSize = 4;
+        let currentHeroIndex = 0;
+        let heroInterval;
+
+        function renderHero(index) {
+            const story = heroStories[index];
+            const heroContainer = document.getElementById('hero-slider');
+            heroContainer.innerHTML = `
+                <img src="${story.image}" class="absolute inset-0 w-full h-full object-cover transition duration-1000 animate-fade-in">
+                <div class="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/40 to-transparent"></div>
+                <div class="absolute bottom-0 left-0 p-8 md:p-12 w-full md:w-5/6 text-white z-10">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 bg-brand-blue/90 backdrop-blur-sm text-[10px] font-bold uppercase tracking-widest rounded mb-5 shadow-lg animate-fade-in"><i class="ph ph-globe"></i> ${story.category}</span>
+                    <h1 class="text-3xl md:text-5xl font-serif font-black leading-tight mb-5 drop-shadow-lg animate-fade-in" style="animation-delay: 0.1s">${story.title}</h1>
+                    <p class="text-gray-100 text-lg mb-8 line-clamp-2 font-medium leading-relaxed animate-fade-in" style="animation-delay: 0.2s">${story.description}</p>
+                    <div class="flex items-center justify-between border-t border-white/20 pt-6 animate-fade-in" style="animation-delay: 0.3s">
+                        <div class="flex items-center gap-3"><div class="w-8 h-8 rounded-full bg-blue-500 flex items-center justify-center font-bold text-xs">${story.author.charAt(0)}</div><span class="text-xs font-bold uppercase tracking-wider">${story.author} • ${story.date}</span></div>
+                        <div class="flex gap-2">${heroStories.map((_, i) => `<button onclick="switchHero(${i})" class="w-2 h-2 rounded-full transition-all ${i === index ? 'bg-white w-6' : 'bg-white/40 hover:bg-white'}"></button>`).join('')}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function switchHero(index) { currentHeroIndex = index; renderHero(currentHeroIndex); resetHeroTimer(); }
+        function nextHero() { currentHeroIndex = (currentHeroIndex + 1) % heroStories.length; renderHero(currentHeroIndex); }
+        function resetHeroTimer() { clearInterval(heroInterval); heroInterval = setInterval(nextHero, 6000); }
+
+        function toggleBookmark(id, btn) {
+            const icon = btn.querySelector('i');
+            if (icon.classList.contains('ph-heart')) { icon.classList.replace('ph-heart', 'ph-heart-fill'); icon.classList.add('text-red-500', 'ph-fill'); showToast('Salvo!'); } 
+            else { icon.classList.replace('ph-heart-fill', 'ph-heart'); icon.classList.remove('text-red-500', 'ph-fill'); }
+        }
+
+        function renderNews(isLoadingMore = false) {
+            const grid = document.getElementById('newsGrid');
+            const skeleton = document.getElementById('skeleton-loader');
+            const loadMoreBtn = document.getElementById('loadMoreBtn');
+            const noResults = document.getElementById('noResults');
+            const btnText = document.getElementById('btnText');
+            const btnSpinner = document.getElementById('btnSpinner');
+
+            if (isLoadingMore) { btnText.textContent = "Carregando..."; document.getElementById('btnIcon').classList.add('hidden'); btnSpinner.classList.remove('hidden'); }
+
+            let filtered = currentFilter === 'all' ? newsData : newsData.filter(i => i.category === currentFilter);
+            document.getElementById('sectionTitle').textContent = currentFilter === 'all' ? "Últimas Notícias" : currentFilter;
+            
+            setTimeout(() => {
+                const visible = filtered.slice(0, displayedCount);
+                const existing = grid.querySelectorAll('.news-item');
+                existing.forEach(e => e.remove());
+
+                const html = visible.map(item => `
+                    <article class="news-item flex flex-col gap-4 group cursor-pointer animate-fade-in">
+                        <div class="relative overflow-hidden rounded-2xl aspect-[16/9] shadow-md dark:border dark:border-gray-700">
+                            <img src="${item.image}" class="object-cover w-full h-full transition duration-700 group-hover:scale-110">
+                            <span class="absolute top-4 left-4 ${item.categoryColor} text-white text-[10px] font-bold px-3 py-1 uppercase tracking-wider rounded shadow-md z-10">${item.category}</span>
+                            <button onclick="toggleBookmark(${item.id}, this); event.stopPropagation();" class="absolute top-4 right-4 bg-black/20 hover:bg-black/50 backdrop-blur-md p-2 rounded-full text-white transition z-10"><i class="ph ph-heart text-lg"></i></button>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-serif font-bold leading-tight text-gray-900 dark:text-gray-100 group-hover:text-brand-blue dark:group-hover:text-blue-400 transition mb-3">${item.title}</h3>
+                            <p class="text-gray-500 dark:text-gray-400 text-sm line-clamp-2 mb-3 leading-relaxed">${item.description}</p>
+                            <div class="flex items-center gap-3 text-[10px] font-bold text-gray-400 dark:text-gray-500 uppercase tracking-wide"><span class="text-gray-600 dark:text-gray-300">${item.author}</span><span class="w-1 h-1 bg-gray-300 rounded-full"></span><span>${item.time} leitura</span></div>
+                        </div>
+                    </article>
+                `).join('');
+                
+                skeleton.insertAdjacentHTML('beforebegin', html);
+                document.getElementById('showingCount').textContent = visible.length;
+                
+                if (isLoadingMore) { btnText.textContent = "Carregar Mais Histórias"; document.getElementById('btnIcon').classList.remove('hidden'); btnSpinner.classList.add('hidden'); }
+                
+                noResults.classList.toggle('hidden', visible.length > 0);
+                loadMoreBtn.style.display = visible.length >= filtered.length || visible.length === 0 ? 'none' : 'flex';
+            }, isLoadingMore ? 600 : 0);
+        }
+
+        function filterNews(cat) { currentFilter = cat; displayedCount = 4; renderNews(); }
+        function loadMoreArticles() { displayedCount += batchSize; renderNews(true); }
+
+        // Initial setup
+        document.addEventListener('DOMContentLoaded', () => {
+            renderHero(0); resetHeroTimer(); renderNews(); 
+            const date = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('current-date').textContent = date.charAt(0).toUpperCase() + date.slice(1);
+             if (localStorage.theme === 'dark' || (!('theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        });
+
+        // Theme Toggle
+        document.getElementById('theme-toggle').addEventListener('click', () => {
+            document.documentElement.classList.toggle('dark');
+            localStorage.setItem('theme', document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+        });
+
+        // Modals & Toast
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+        function toggleMobileMenu() { document.getElementById('mobile-menu').classList.toggle('hidden'); }
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            t.classList.remove('translate-y-32', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-32', 'opacity-0'), 3000);
+        }
+        function handleNewsletter(e) { e.preventDefault(); showToast('Inscrito com sucesso!'); e.target.reset(); }
+        function handleContactSubmit(e) { e.preventDefault(); closeModal('contactModal'); setTimeout(() => showToast('Mensagem enviada!'), 300); }
+
+        // Search
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const grid = document.getElementById('newsGrid');
+            grid.querySelectorAll('.news-item').forEach(i => i.remove());
+            
+            if(!term) { renderNews(); return; }
+            
+            const results = newsData.filter(i => i.title.toLowerCase().includes(term) || i.category.toLowerCase().includes(term));
+            const html = results.map(item => `
+                 <article class="news-item flex flex-col gap-4 group cursor-pointer animate-fade-in">
+                        <div class="relative overflow-hidden rounded-2xl aspect-[16/9] shadow-md dark:border dark:border-gray-700">
+                            <img src="${item.image}" class="object-cover w-full h-full transition duration-700 group-hover:scale-110">
+                            <span class="absolute top-4 left-4 ${item.categoryColor} text-white text-[10px] font-bold px-3 py-1 uppercase tracking-wider rounded shadow-md z-10">${item.category}</span>
+                        </div>
+                        <div><h3 class="text-xl font-serif font-bold text-gray-900 dark:text-gray-100 mb-2">${item.title}</h3></div>
+                </article>
+            `).join('');
+            grid.insertAdjacentHTML('afterbegin', html);
+            document.getElementById('loadMoreBtn').style.display = 'none';
+        });
+
+        // Scroll
+        window.onscroll = () => {
+             document.getElementById("progress-bar").style.width = (document.body.scrollTop || document.documentElement.scrollTop) / (document.documentElement.scrollHeight - document.documentElement.clientHeight) * 100 + "%";
+             const topBtn = document.getElementById('scrollToTopBtn');
+             if(window.scrollY > 500) topBtn.classList.remove('translate-y-32'); else topBtn.classList.add('translate-y-32');
+        };
+        
+        // BUBBLE ANIMATION SCRIPT
+        function createBubbles() {
+            const container = document.getElementById('bubblesContainer');
+            if(!container) return;
+            const bubbleCount = 15;
+
+            for (let i = 0; i < bubbleCount; i++) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('bubble');
+                
+                // Random Size
+                const size = Math.random() * 60 + 20; 
+                bubble.style.width = `${size}px`;
+                bubble.style.height = `${size}px`;
+                
+                // Random Position
+                bubble.style.left = `${Math.random() * 100}%`;
+                
+                // Random Animation Duration & Delay
+                const duration = Math.random() * 10 + 10;
+                const delay = Math.random() * 10;
+                bubble.style.animationDuration = `${duration}s`;
+                bubble.style.animationDelay = `-${delay}s`; 
+                
+                container.appendChild(bubble);
+            }
+        }
+        createBubbles(); // Start the bubbles
+    </script>
+</body>
+</html>
